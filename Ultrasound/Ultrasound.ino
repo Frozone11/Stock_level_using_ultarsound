@@ -16,6 +16,10 @@ float bottom_full_cm  = 10.0;  // distance when bin is FULL
 float top_empty_cm    = 40.0;  // distance when top-covers bin is EMPTY
 float top_full_cm     = 10.0;  // distance when bin is FULL
 
+// ---- Print interval (1 second) ----
+const unsigned long PRINT_INTERVAL = 1000; // ms
+unsigned long lastPrintMillis = 0;
+
 // ---- Helper: measure distance for one HC-SR04 ----
 float readDistanceCm(int trigPin, int echoPin) {
   // Ensure trigger is LOW
@@ -46,7 +50,6 @@ float distanceToLevel(float distance, float emptyDist, float fullDist) {
     return -1.0;  // invalid
   }
 
-  // Avoid division by zero
   float range = emptyDist - fullDist;
   if (range == 0) {
     return -1.0;
@@ -74,44 +77,52 @@ void setup() {
 }
 
 void loop() {
-  // Read bottom covers sensor
-  float distBottom = readDistanceCm(trigA, echoA);
-  delay(50);  // small delay to avoid cross-talk
+  unsigned long now = millis();
 
-  // Read top covers sensor
-  float distTop = readDistanceCm(trigB, echoB);
+  // Only read + print once per second
+  if (now - lastPrintMillis >= PRINT_INTERVAL) {
+    lastPrintMillis = now;
 
-  float levelBottom = distanceToLevel(distBottom, bottom_empty_cm, bottom_full_cm);
-  float levelTop    = distanceToLevel(distTop,    top_empty_cm,    top_full_cm);
+    // ---- Read bottom covers sensor ----
+    float distBottom = readDistanceCm(trigA, echoA);
+    delay(50);  // small delay to avoid cross-talk between sensors
 
-  Serial.println("-----");
-  if (distBottom < 0) {
-    Serial.println("Bottom: no echo");
-  } else {
-    Serial.print("Bottom distance: ");
-    Serial.print(distBottom);
-    Serial.print(" cm, level: ");
-    if (levelBottom < 0) {
-      Serial.println("N/A");
+    // ---- Read top covers sensor ----
+    float distTop = readDistanceCm(trigB, echoB);
+
+    float levelBottom = distanceToLevel(distBottom, bottom_empty_cm, bottom_full_cm);
+    float levelTop    = distanceToLevel(distTop,    top_empty_cm,    top_full_cm);
+
+    Serial.println("-----");
+
+    Serial.print("Bottom station - distance: ");
+    if (distBottom < 0) {
+      Serial.println("no echo");
     } else {
-      Serial.print(levelBottom, 1);
-      Serial.println(" %");
+      Serial.print(distBottom);
+      Serial.print(" cm, stock level: ");
+      if (levelBottom < 0) {
+        Serial.println("N/A");
+      } else {
+        Serial.print(levelBottom, 1);
+        Serial.println(" %");
+      }
+    }
+
+    Serial.print("Top station    - distance: ");
+    if (distTop < 0) {
+      Serial.println("no echo");
+    } else {
+      Serial.print(distTop);
+      Serial.print(" cm, stock level: ");
+      if (levelTop < 0) {
+        Serial.println("N/A");
+      } else {
+        Serial.print(levelTop, 1);
+        Serial.println(" %");
+      }
     }
   }
 
-  if (distTop < 0) {
-    Serial.println("Top   : no echo");
-  } else {
-    Serial.print("Top distance   : ");
-    Serial.print(distTop);
-    Serial.print(" cm, level: ");
-    if (levelTop < 0) {
-      Serial.println("N/A");
-    } else {
-      Serial.print(levelTop, 1);
-      Serial.println(" %");
-    }
-  }
-
-  delay(500); // Update about twice per second
+  // no big delay here; loop just spins until the next 1s mark
 }
