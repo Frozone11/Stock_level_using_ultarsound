@@ -1,5 +1,5 @@
 # Ultrasound – Dual HC-SR04 Raw Reader with OLED
-
+The Cod for the arduino is Ultrasound2.ino
 This project reads **two HC-SR04 ultrasonic distance sensors** (top and bottom) and displays their **raw echo pulse durations** on both:
 
 - the **Serial Monitor** (over USB)
